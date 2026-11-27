@@ -34,7 +34,7 @@ input[type=checkbox]{min-height:0}
 }
 #clock.medium { font-size: min(25vw, 58dvh); }
 #clock.long { font-size: min(18vw, 58dvh); }
-#stage.showing-clock .track { visibility: hidden; }
+#stage.showing-clock .track, #stage.offline .track { visibility: hidden; }
 #clock.pulsing { animation: overtime-pulse 2s ease-in-out infinite alternate; }
 @keyframes overtime-pulse { from { opacity: 1; } to { opacity: .62; } }
 @media (prefers-reduced-motion: reduce) { #clock.pulsing { animation: none; } }

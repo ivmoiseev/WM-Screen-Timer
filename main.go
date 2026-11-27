@@ -266,8 +266,11 @@ func run(listen string, automaticPort, noTray bool) (runErr error) {
 	if resolved, err := filepath.EvalSymlinks(dir); err == nil {
 		dir = resolved
 	}
-	instancePath := filepath.Join(dir, "instance.json")
-	release, alreadyRunning, err := claimInstance(dir)
+	instancePath, err := instanceRecordPath()
+	if err != nil {
+		return fmt.Errorf("не удалось найти папку временных данных: %w", err)
+	}
+	release, alreadyRunning, err := claimInstance(instancePath)
 	if err != nil {
 		return fmt.Errorf("не удалось проверить, запущен ли уже таймер: %w", err)
 	}

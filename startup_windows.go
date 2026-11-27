@@ -4,6 +4,8 @@ import (
 	"crypto/sha256"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"syscall"
 	"unsafe"
@@ -15,8 +17,16 @@ var (
 	shellOpen           = syscall.NewLazyDLL("shell32.dll").NewProc("ShellExecuteW")
 )
 
-func claimInstance(dir string) (release func(), alreadyRunning bool, err error) {
-	hash := sha256.Sum256([]byte(strings.ToLower(dir)))
+func instanceRecordPath() (string, error) {
+	cache, err := os.UserCacheDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(cache, "WM-Screen-Timer-instance.json"), nil
+}
+
+func claimInstance(path string) (release func(), alreadyRunning bool, err error) {
+	hash := sha256.Sum256([]byte(strings.ToLower(path)))
 	name, _ := syscall.UTF16PtrFromString(fmt.Sprintf(`Global\WM.Screen.Timer.%x`, hash))
 	handle, _, callErr := createInstanceMutex.Call(0, 0, uintptr(unsafe.Pointer(name)))
 	if handle == 0 {

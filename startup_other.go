@@ -2,6 +2,7 @@
 
 package main
 
+func instanceRecordPath() (string, error)        { return "", nil }
 func claimInstance(string) (func(), bool, error) { return nil, false, nil }
 func windowsPortUnavailable(error) bool          { return false }
 func showStartupError(string)                    {}

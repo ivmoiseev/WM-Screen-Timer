@@ -113,7 +113,14 @@ function setReadout(target, value) {
 }
 
 function render() {
-  if (snapshot) {
+  const speakerOffline = speaker && (!connected || !snapshot || performance.now() - received >= 2500);
+  if (speakerOffline) {
+    const clock = $("clock");
+    setReadout(clock, "--:--");
+    clock.style.color = "#ffffff";
+    clock.classList.remove("long", "medium", "pulsing");
+  }
+  if (snapshot && !speakerOffline) {
     const {settings, seconds, elapsed, status, clockMillis, clockOffset} = snapshot;
     const showingClock = speaker && status === "ready";
     const advance = status === "running" ? Math.min((performance.now() - received) / 1000, 2.5) : 0;
@@ -142,7 +149,8 @@ function render() {
     }
   }
   if (speaker) {
-    $("screen-status").textContent = connected ? "" : "Нет связи с таймером";
+    $("stage").classList.toggle("offline", speakerOffline);
+    $("screen-status").textContent = speakerOffline ? "Нет связи с таймером" : "";
   } else {
     $("fields").disabled = !connected || pending;
     $("save-settings").disabled = !connected || pending;
