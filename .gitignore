@@ -1,0 +1,14 @@
+/dist/
+/WM-Screen-Timer.exe
+/wm-screen-timer.exe
+/settings.json
+/network.json
+/settings-*.tmp
+/app.log
+/instance.json
+
+# Local backups and test output
+/network.json.*
+/app.log.*
+*.test
+/coverage.out
