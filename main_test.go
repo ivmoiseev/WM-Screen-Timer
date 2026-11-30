@@ -125,11 +125,11 @@ func TestOvertime(t *testing.T) {
 	if state.Status != "running" || state.Seconds != 149 || state.Finish != 1 {
 		t.Fatal(state)
 	}
+	timerRequest(t, app, `{"action":"reset"}`, http.StatusConflict)
 	state = timerRequest(t, app, `{"action":"adjust","delta":-60}`, http.StatusOK)
 	if state.Status != "running" || state.Finish != 2 {
 		t.Fatal(state)
 	}
-	timerRequest(t, app, `{"action":"reset"}`, http.StatusConflict)
 	state = timerRequest(t, app, `{"action":"pause"}`, http.StatusOK)
 	if state.Status != "paused" || state.Elapsed < 95 || state.Finish != 2 {
 		t.Fatal(state)
@@ -137,5 +137,9 @@ func TestOvertime(t *testing.T) {
 	state = timerRequest(t, app, `{"action":"start"}`, http.StatusOK)
 	if state.Status != "running" || state.Elapsed < 95 || state.Finish != 2 {
 		t.Fatal(state)
+	}
+	state = timerRequest(t, app, `{"action":"reset"}`, http.StatusOK)
+	if state.Status != "ready" || state.Elapsed != 0 || state.Seconds != 90 {
+		t.Fatalf("reset in overtime: %+v", state)
 	}
 }

@@ -14,7 +14,7 @@ button,input,select{border:1px solid #49515f;border-radius:8px;background:#242a3
 button{cursor:pointer}
 button:disabled{opacity:.5;cursor:default}
 .primary,[aria-pressed=true]{background:#a7d6ff;color:#101720;border-color:#a7d6ff}
-section,fieldset{background:#1b2028;border:1px solid #38404c;border-radius:12px;padding:clamp(14px,4vw,25px);margin:0;min-width:0}
+section,fieldset,#settings{background:#1b2028;border:1px solid #38404c;border-radius:12px;padding:clamp(14px,4vw,25px);margin:0;min-width:0}
 legend{padding:0 6px}
 #preview,#clock{font-family:Bahnschrift,Arial,"Helvetica Neue",sans-serif;font-variant-numeric:tabular-nums;font-weight:700;line-height:1}
 #preview{font-size:clamp(50px,14vw,100px)}
@@ -70,29 +70,15 @@ input[type=checkbox]{min-height:0}
 .adjust-buttons { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .adjust-buttons button { padding-inline: 2px; white-space: nowrap; }
 #quick { grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr)); }
-#save-bar {
-  position: sticky;
-  bottom: 0;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 8px 16px;
-  padding: 10px 0 max(10px, env(safe-area-inset-bottom));
-  background: #14171d;
-  border-top: 1px solid #38404c;
-}
-#save-bar #feedback { flex: 1 1 180px; margin: 0; }
 #network h2 { margin-top: 0; }
 #network p { color: #c6cdd7; margin: 0 0 12px; }
-#network p:empty, #feedback:empty { display: none; }
+#network p:empty, #feedback:empty, #settings-status:empty { display: none; }
 #network canvas { display: block; max-width: 100%; height: auto; image-rendering: pixelated; }
 @media (max-width: 480px) {
   #panel { padding: 12px; }
-  #save-settings { width: 100%; }
   #network canvas { width: 176px; }
   #panel h1 { font-size: 23px; }
-  #panel section, #panel fieldset { padding: 12px; }
+  #panel section, #panel fieldset, #panel #settings { padding: 12px; }
   #panel .grid { grid-template-columns: minmax(0, 1fr); }
   #panel .preset { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding-bottom: 12px; border-bottom: 1px solid #38404c; }
 }
@@ -107,3 +93,51 @@ input[type=checkbox]{min-height:0}
 .readout-digit { width: .61em; }
 .readout-colon { width: .34em; }
 .readout-plus { width: .65em; }
+.panel-tools { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
+#panel:fullscreen { width: 100%; max-width: none; overflow: auto; background: #14171d; }
+#panel:fullscreen > * { max-width: 840px; margin-inline: auto; }
+#network-destination { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0 0 14px; }
+#network-destination label { display: flex; align-items: center; gap: 6px; }
+#panel #network-destination input { width: auto; min-height: auto; }
+
+#panel #panel-fullscreen {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  color: #f1f3f5;
+  background: #242a34;
+  border-color: #49515f;
+}
+#panel-fullscreen .fullscreen-collapse,
+#panel-fullscreen[aria-pressed="true"] .fullscreen-expand { display: none; }
+#panel-fullscreen[aria-pressed="true"] .fullscreen-collapse { display: inline; }
+
+.language-picker { width: fit-content; max-width: 100%; margin-block-end: 14px; }
+.stage-tools .language-picker { display: flex; align-items: center; gap: 6px; margin: 0; }
+.stage-tools { inset-inline: 12px; }
+:fullscreen .stage-tools .language-picker { opacity: 0; }
+:fullscreen .stage-tools .language-picker:hover,
+:fullscreen .stage-tools .language-picker:focus-within { opacity: 1; }
+#panel nav button, .adjust-buttons button { overflow-wrap: anywhere; white-space: normal; }
+.adjust-buttons button { direction: ltr; }
+#network-address { text-align: start; }
+
+#settings .settings-language {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  width: 100%;
+  padding-block-end: 16px;
+  margin-block-end: 16px;
+  border-block-end: 1px solid #38404c;
+}
+#settings .settings-language select { width: min(100%, 15rem); }
+#settings #fields { padding: 0; border: 0; background: none; }
+#settings #fields legend { padding: 0; margin-block-end: 12px; font-weight: 650; }
+#settings-status { margin-block-end: 0; }

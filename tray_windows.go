@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/base64"
+	"encoding/json"
 	"log"
 	"os"
 	"os/exec"
@@ -12,6 +13,18 @@ import (
 )
 
 func runTray(base string, exit func()) {
+	rawLocales, _ := assets.ReadFile("web/locales.json")
+	var locales map[string]struct {
+		Messages struct {
+			Panel  string `json:"panel"`
+			Screen string `json:"screen"`
+			Quit   string `json:"quit"`
+		} `json:"messages"`
+	}
+	if err := json.Unmarshal(rawLocales, &locales); err != nil {
+		log.Printf("Tray translations: %v", err)
+	}
+	labels, _ := json.Marshal(locales)
 	script := `
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms,System.Drawing
@@ -19,10 +32,15 @@ $icon = New-Object System.Windows.Forms.NotifyIcon
 $appIcon = [System.Drawing.Icon]::ExtractAssociatedIcon((Get-Process -Id ` + strconv.Itoa(os.Getpid()) + `).Path)
 $icon.Icon = $appIcon
 $icon.Text = 'WM Screen Timer'
+$labels = ConvertFrom-Json @'
+` + string(labels) + `
+'@
+$language = [System.Globalization.CultureInfo]::CurrentUICulture.TwoLetterISOLanguageName
+$locale = if ($labels -and $labels.PSObject.Properties[$language]) { $labels.$language } elseif ($labels) { $labels.en }
 $menu = New-Object System.Windows.Forms.ContextMenuStrip
-$panel = $menu.Items.Add('Панель управления')
-$screen = $menu.Items.Add('Экран лектора')
-$quit = $menu.Items.Add('Выход')
+$panel = $menu.Items.Add($(if ($locale) { $locale.Messages.Panel } else { 'Control panel' }))
+$screen = $menu.Items.Add($(if ($locale) { $locale.Messages.Screen } else { 'Speaker display' }))
+$quit = $menu.Items.Add($(if ($locale) { $locale.Messages.Quit } else { 'Quit' }))
 $panel.add_Click({ Start-Process '` + base + `/' })
 $screen.add_Click({ Start-Process '` + base + `/screen' })
 $icon.add_DoubleClick({ Start-Process '` + base + `/' })

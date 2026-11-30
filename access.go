@@ -1,7 +1,9 @@
 package main
 
 import (
+	"crypto/hmac"
 	"crypto/rand"
+	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/base64"
 	"encoding/json"
@@ -17,6 +19,7 @@ import (
 )
 
 const sessionCookie = "wm_timer_session"
+const screenCookie = "wm_timer_screen"
 
 type networkSettings struct {
 	Interface string `json:"interface"`
@@ -97,11 +100,26 @@ func (n *networkAccess) matches(token string) bool {
 	return subtle.ConstantTimeCompare([]byte(token), []byte(n.token)) == 1
 }
 
+func (n *networkAccess) screenToken() string {
+	mac := hmac.New(sha256.New, []byte(n.token))
+	mac.Write([]byte("WM Screen Timer screen access"))
+	return base64.RawURLEncoding.EncodeToString(mac.Sum(nil)[:24])
+}
+
 func (n *networkAccess) protect(next http.HandlerFunc) http.HandlerFunc {
+	return n.protectPage(next, false)
+}
+
+func (n *networkAccess) protectPage(next http.HandlerFunc, allowScreen bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		cookie, err := r.Cookie(sessionCookie)
-		if !localRequest(r) && (err != nil || !n.matches(cookie.Value)) {
+		authorized := localRequest(r) || (err == nil && n.matches(cookie.Value))
+		if !authorized && allowScreen && r.Method == http.MethodGet {
+			screen, err := r.Cookie(screenCookie)
+			authorized = err == nil && subtle.ConstantTimeCompare([]byte(screen.Value), []byte(n.screenToken())) == 1
+		}
+		if !authorized {
 			http.Error(w, "access token required", http.StatusUnauthorized)
 			return
 		}
@@ -126,12 +144,21 @@ func (n *networkAccess) session(w http.ResponseWriter, r *http.Request) {
 	var credentials struct {
 		Token string `json:"token"`
 	}
-	if !decodeJSON(w, r, &credentials) || !n.matches(credentials.Token) {
+	if !decodeJSON(w, r, &credentials) {
 		http.Error(w, "invalid access token", http.StatusUnauthorized)
 		return
 	}
+	name := sessionCookie
+	if !n.matches(credentials.Token) {
+		if subtle.ConstantTimeCompare([]byte(credentials.Token), []byte(n.screenToken())) != 1 {
+			http.Error(w, "invalid access token", http.StatusUnauthorized)
+
+			return
+		}
+		name = screenCookie
+	}
 	http.SetCookie(w, &http.Cookie{
-		Name: sessionCookie, Value: n.token, Path: "/api/", HttpOnly: true,
+		Name: name, Value: credentials.Token, Path: "/api/", HttpOnly: true,
 		SameSite: http.SameSiteStrictMode, Secure: r.TLS != nil,
 	})
 	w.WriteHeader(http.StatusNoContent)
@@ -193,8 +220,9 @@ func (n *networkAccess) settings(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(struct {
-		Addresses []NetworkAddress `json:"addresses"`
-		Selected  *NetworkAddress  `json:"selected"`
-		Token     string           `json:"token"`
-	}{addresses, selectedAddress(addresses, n.preference), n.token})
+		Addresses   []NetworkAddress `json:"addresses"`
+		Selected    *NetworkAddress  `json:"selected"`
+		Token       string           `json:"token"`
+		ScreenToken string           `json:"screenToken"`
+	}{addresses, selectedAddress(addresses, n.preference), n.token, n.screenToken()})
 }

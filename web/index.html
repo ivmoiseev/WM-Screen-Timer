@@ -7,34 +7,41 @@
 <link rel="icon" href="/favicon.ico">
 <link rel="stylesheet" href="/style.css">
 <script src="/qr.js" defer></script>
-<script src="/app.js" defer></script>
+<script src="/app.js" type="module"></script>
 </head>
 <body>
 <main id="access-required" hidden>
-  <h1>Доступ к WM Screen Timer</h1>
-  <p>Откройте защищённую ссылку или отсканируйте QR-код на вкладке «Сеть» на компьютере с таймером.</p>
+  <h1 data-text="access">Доступ к WM Screen Timer</h1>
+  <p data-text="accessHelp">Откройте защищённую ссылку или отсканируйте QR-код на вкладке «Сеть» на компьютере с таймером.</p>
+  <label class="language-picker"><span data-text="language">Язык</span><select data-language-picker></select></label>
 </main>
 <main id="stage" hidden>
-  <div id="clock">--:--</div>
+  <div id="clock" dir="ltr">--:--</div>
   <div class="track"><div id="bar"></div></div>
   <div class="stage-tools">
     <span id="screen-status" role="status"></span>
-    <button id="audio" hidden>Разрешить звук</button>
-    <button id="fullscreen">На весь экран</button>
+    <label class="language-picker"><span data-text="language">Язык</span><select data-language-picker></select></label>
+    <button id="audio" hidden data-text="audio">Разрешить звук</button>
+    <button id="fullscreen" data-text="fullscreen">На весь экран</button>
   </div>
 </main>
 <main id="panel" hidden>
-  <header><h1>WM Screen Timer</h1><a href="/screen" target="_blank" rel="noopener">Экран спикера ↗</a></header>
-  <nav aria-label="Разделы"><button data-tab="control" aria-pressed="true">Управление</button><button data-tab="settings" aria-pressed="false">Настройки</button><button data-tab="network" aria-pressed="false">Сеть</button></nav>
+  <header><h1>WM Screen Timer</h1><div class="panel-tools"><a href="/screen" target="_blank" rel="noopener"><span data-text="screen">Экран лектора</span> <span aria-hidden="true">↗</span></a><button id="panel-fullscreen" type="button" aria-label="Полноэкранный режим" aria-pressed="false" title="На весь экран" data-title="fullscreen" data-label="fullscreen">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path class="fullscreen-expand" d="M9 4H4v5m11-5h5v5m0 6v5h-5M4 15v5h5"/>
+          <path class="fullscreen-collapse" d="M4 9h5V4m11 5h-5V4m5 11h-5v5M4 15h5v5"/>
+        </svg>
+      </button></div></header>
+  <nav aria-label="Разделы" data-label="sections"><button data-tab="control" aria-pressed="true" data-text="control">Управление</button><button data-tab="settings" aria-pressed="false" data-text="settings">Настройки</button><button data-tab="network" aria-pressed="false" data-text="network">Сеть</button></nav>
   <section id="control">
     <div class="readout">
-      <div id="preview">--:--</div>
+      <div id="preview" dir="ltr">--:--</div>
       <div class="track"><div id="preview-bar"></div></div>
-      <div class="readout-meta"><span id="status" role="status">Подключение…</span><span id="target"></span></div>
+      <div class="readout-meta"><span id="status" role="status" data-text="connecting">Подключение…</span><span id="target"></span></div>
     </div>
-    <div class="actions"><button class="primary" data-action="start" disabled>Старт</button><button data-action="pause" disabled>Пауза</button><button data-action="reset" disabled>Сброс</button></div>
+    <div class="actions"><button class="primary" data-action="start" disabled data-text="start">Старт</button><button data-action="pause" disabled data-text="pause">Пауза</button><button data-action="reset" disabled data-text="reset">Сброс</button></div>
     <div class="adjustment">
-      <h2>Коррекция времени</h2>
+      <h2 data-text="adjust">Коррекция времени</h2>
       <div class="adjust-buttons">
         <button data-delta="-60" disabled>−1 мин</button>
         <button data-delta="-10" disabled>−10 сек</button>
@@ -42,35 +49,41 @@
         <button data-delta="60" disabled>+1 мин</button>
       </div>
     </div>
-    <h2 id="presets-heading" hidden>Быстрые пресеты</h2><div id="quick" class="actions"></div>
+    <h2 id="presets-heading" hidden data-text="quick">Быстрые пресеты</h2><div id="quick" class="actions"></div>
   </section>
   <form id="settings" hidden>
+    <label class="language-picker settings-language"><span data-text="language">Язык</span><select data-language-picker></select></label>
     <fieldset id="fields" disabled>
-      <legend>Таймер</legend>
+      <legend data-text="timer">Таймер</legend>
       <div class="grid">
-        <label>Тип<select id="mode"><option value="down">Обратный</option><option value="up">Прямой</option></select></label>
-        <label>Длительность, ЧЧ:ММ:СС или ММ:СС<input id="duration" required placeholder="10:00"></label>
-        <label>Порог предупреждения, сек.<input id="warning" type="number" min="0" max="359999" required></label>
-        <label>Основной цвет<input type="color" id="normal"></label>
-        <label>Цвет предупреждения<input type="color" id="alert"></label>
-        <label>Когда время вышло<select id="end-behavior"><option value="stop">Остановить таймер</option><option value="continue">Продолжить отсчёт в плюс</option></select></label>
-        <label class="checkbox"><input type="checkbox" id="sound"> Звук по окончании на экране спикера</label>
+        <label><span data-text="mode">Тип</span><select id="mode"><option value="down" data-text="down">Обратный</option><option value="up" data-text="up">Прямой</option></select></label>
+        <label><span data-text="duration">Длительность, ЧЧ:ММ:СС или ММ:СС</span><input id="duration" dir="ltr" required placeholder="10:00"></label>
+        <label><span data-text="warning">Порог предупреждения, сек.</span><input id="warning" type="number" min="0" max="359999" required></label>
+        <label><span data-text="normal">Основной цвет</span><input type="color" id="normal"></label>
+        <label><span data-text="alert">Цвет предупреждения</span><input type="color" id="alert"></label>
+        <label><span data-text="end">Когда время вышло</span><select id="end-behavior"><option value="stop" data-text="stop">Остановить таймер</option><option value="continue" data-text="continue">Продолжить отсчёт в плюс</option></select></label>
+        <label class="checkbox"><input type="checkbox" id="sound"> <span data-text="sound">Звук по окончании на экране спикера</span></label>
       </div>
-      <h2>Пресеты</h2><div id="preset-editor"></div>
-      <div class="actions"><button type="button" id="add">Добавить пресет</button></div>
+      <h2 data-text="presets">Пресеты</h2><div id="preset-editor"></div>
+      <div class="actions"><button type="button" id="add" data-text="addPreset">Добавить пресет</button></div>
     </fieldset>
-    <div id="save-bar"><button id="save-settings" class="primary" type="submit" disabled>Сохранить настройки</button></div>
+    <p id="settings-status" role="status"></p>
   </form>
   <p id="feedback" role="status"></p>
   <section id="network" hidden>
-    <h2>Подключение по сети</h2>
-    <p>Отсканируйте камерой телефона QR-код интерфейса, доступного в вашей сети, или откройте его адрес вручную.</p>
-    <label>Сетевой интерфейс<select id="network-interface" disabled></select></label>
+    <h2 data-text="networkTitle">Подключение по сети</h2>
+    <p data-text="networkHelp">Отсканируйте камерой телефона QR-код интерфейса, доступного в вашей сети, или откройте его адрес вручную.</p>
+    <label><span data-text="interface">Сетевой интерфейс</span><select id="network-interface" disabled></select></label>
+    <fieldset id="network-destination">
+      <legend data-text="destination">Ссылка и QR-код для</legend>
+      <label><input type="radio" name="destination" value="control" checked> <span data-text="panel">Панели управления</span></label>
+      <label><input type="radio" name="destination" value="screen"> <span data-text="screen">Экрана лектора</span></label>
+    </fieldset>
     <div id="network-preview" hidden>
       <div id="network-qr"></div>
       <div class="network-info">
-        <span id="network-address"></span>
-        <a id="network-link" target="_blank" rel="noreferrer noopener">Открыть защищённую ссылку</a>
+        <span id="network-address" dir="ltr"></span>
+        <a id="network-link" target="_blank" rel="noreferrer noopener" data-text="openControl">Открыть панель управления</a>
       </div>
     </div>
     <p id="network-status" role="status"></p>

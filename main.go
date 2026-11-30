@@ -168,7 +168,7 @@ func (a *App) api(w http.ResponseWriter, r *http.Request) {
 		case "pause":
 			a.elapsed, a.started = elapsed, time.Time{}
 		case "reset":
-			if !a.started.IsZero() {
+			if !a.started.IsZero() && !(a.settings.Mode == "down" && a.reached) {
 				http.Error(w, "pause before resetting", http.StatusConflict)
 				return
 			}
@@ -302,7 +302,7 @@ func run(listen string, automaticPort, noTray bool) (runErr error) {
 	}
 	a := &App{file: filepath.Join(dir, "settings.json"), settings: Settings{
 		Timer: Timer{"down", 600}, Warning: 60, Normal: "#ffffff", Alert: "#ff524d",
-		Presets: []Preset{{"5 мин", Timer{"down", 300}}, {"10 мин", Timer{"down", 600}}, {"15 мин", Timer{"down", 900}}},
+		Presets: []Preset{{"05:00", Timer{"down", 300}}, {"10:00", Timer{"down", 600}}, {"15:00", Timer{"down", 900}}},
 	}}
 	if raw, err := os.ReadFile(a.file); err == nil {
 		var saved Settings
@@ -326,7 +326,7 @@ func run(listen string, automaticPort, noTray bool) (runErr error) {
 			w.Header().Set("Content-Type", "image/x-icon")
 			http.ServeContent(w, r, path, time.Time{}, bytes.NewReader(body))
 			return
-		case "/app.js", "/style.css", "/qr.js", "/qr-license.txt":
+		case "/app.js", "/i18n.js", "/locales.json", "/style.css", "/qr.js", "/qr-license.txt":
 		default:
 			http.NotFound(w, r)
 			return
@@ -347,6 +347,7 @@ func run(listen string, automaticPort, noTray bool) (runErr error) {
 		return fmt.Errorf("не удалось загрузить сетевые настройки. Проверьте файл network.json и права записи в папку программы: %w", err)
 	}
 	mux.HandleFunc("/api/state", access.protect(a.api))
+	mux.HandleFunc("GET /api/screen-state", access.protectPage(a.api, true))
 	mux.HandleFunc("/api/network", access.protect(access.settings))
 	mux.HandleFunc("POST /api/session", access.session)
 	if host == "0.0.0.0" {

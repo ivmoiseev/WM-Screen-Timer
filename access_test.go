@@ -26,6 +26,7 @@ func TestNetworkAccess(t *testing.T) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/state", access.protect(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) }))
 	mux.HandleFunc("/api/network", access.protect(access.settings))
+	mux.HandleFunc("GET /api/screen-state", access.protectPage(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) }, true))
 	mux.HandleFunc("POST /api/session", access.session)
 	perform := func(method, path, body, origin string, cookie *http.Cookie, remote string, expected int) *httptest.ResponseRecorder {
 		t.Helper()
@@ -58,6 +59,17 @@ func TestNetworkAccess(t *testing.T) {
 		t.Fatalf("unexpected session cookie: %v", cookies)
 	}
 	cookie := cookies[0]
+	screenLogin := perform("POST", "/api/session", `{"token":"`+access.screenToken()+`"}`, "", nil, remote, http.StatusNoContent)
+	screenCookies := screenLogin.Result().Cookies()
+	if len(screenCookies) != 1 || screenCookies[0].Name != screenCookie {
+		t.Fatalf("unexpected screen cookies: %v", screenCookies)
+	}
+	perform("GET", "/api/screen-state", "", "", nil, remote, http.StatusUnauthorized)
+	perform("GET", "/api/screen-state", "", "", screenCookies[0], remote, http.StatusNoContent)
+	perform("GET", "/api/screen-state", "", "", cookie, remote, http.StatusNoContent)
+	perform("GET", "/api/state", "", "", screenCookies[0], remote, http.StatusUnauthorized)
+	perform("POST", "/api/state", "", "", screenCookies[0], remote, http.StatusUnauthorized)
+	perform("GET", "/api/network", "", "", screenCookies[0], remote, http.StatusUnauthorized)
 	perform("GET", "/api/state", "", "", cookie, remote, http.StatusNoContent)
 	perform("POST", "/api/network", `{"interface":"Wi-Fi","ip":"192.168.50.2"}`, "", cookie, remote, http.StatusBadRequest)
 	choice := `{"interface":"Wi-Fi","ip":"192.168.20.2"}`

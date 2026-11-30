@@ -1,10 +1,12 @@
-"use strict";
+import {t, translate} from "./i18n.js";
 
 const $ = id => document.getElementById(id);
 const speaker = location.pathname === "/screen";
-const labels = {ready:"Готов", running:"Идёт отсчёт", paused:"Пауза", finished:"Время вышло"};
+
 let snapshot, received, connected = false, finish, audio, pending = false;
 let presetsKey, initialized = false, settingsDirty = false;
+const presetValues = new WeakMap();
+let settingsChanges = {}, settingsSaveTimer, settingsRevision = 0;
 
 function format(seconds) {
   const part = n => String(n).padStart(2, "0");
@@ -63,7 +65,7 @@ function accept(state) {
 async function request(payload) {
   const options = {cache:"no-store", signal:AbortSignal.timeout(2500)};
   if (payload) Object.assign(options, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload)});
-  const response = await fetch("/api/state", options);
+  const response = await fetch(speaker ? "/api/screen-state" : "/api/state", options);
   if (response.status === 401) showAccessRequired();
   if (!response.ok) throw new Error(await response.text());
   accept(await response.json());
@@ -85,18 +87,18 @@ async function poll() {
   if (!accessRequired) setTimeout(poll, 250);
 }
 
-async function command(action, fields = {}) {
+async function command(action, fields = {}, feedback = $("feedback")) {
   if (!connected || pending) return false;
   pending = true;
-  $("feedback").textContent = "";
+  feedback.textContent = "";
   try {
     await pollRequest?.catch(() => {});
     await request({action, ...fields});
     return true;
   } catch (error) {
-    $("feedback").textContent = error.message.includes("pause before") ?
-      "Поставьте таймер на паузу и повторите команду." :
-      "Команда не выполнена. Проверьте соединение и настройки.";
+    feedback.textContent = error.message.includes("pause before") ?
+      t("pauseFirst") :
+      t("commandError");
     return false;
   } finally { pending = false; }
 }
@@ -113,6 +115,7 @@ function setReadout(target, value) {
 }
 
 function render() {
+  let canResetRunning = false;
   const speakerOffline = speaker && (!connected || !snapshot || performance.now() - received >= 2500);
   if (speakerOffline) {
     const clock = $("clock");
@@ -125,6 +128,7 @@ function render() {
     const showingClock = speaker && status === "ready";
     const advance = status === "running" ? Math.min((performance.now() - received) / 1000, 2.5) : 0;
     const liveElapsed = elapsed + advance;
+    canResetRunning = settings.mode === "down" && liveElapsed >= seconds;
     const overtime = settings.continue && status !== "finished" && liveElapsed >= seconds;
     const progress = Math.min(seconds, liveElapsed);
     const remaining = seconds - progress;
@@ -144,22 +148,22 @@ function render() {
     bar.style.backgroundColor = color;
     bar.style.width = (overtime ? 100 : (settings.mode === "down" ? remaining : progress) / seconds * 100) + "%";
     if (!speaker) {
-      $("target").textContent = (settings.mode === "down" ? "Обратный" : "Прямой") + " · " + format(seconds);
-      $("status").textContent = connected ? (overtime && status === "running" ? "Сверх лимита" : labels[status]) : "Нет связи с таймером";
+      $("target").textContent = (settings.mode === "down" ? t("down") : t("up")) + " · " + format(seconds);
+      $("status").textContent = connected ? (overtime && status === "running" ? t("overtime") : t(status)) : t("offline");
     }
   }
   if (speaker) {
     $("stage").classList.toggle("offline", speakerOffline);
-    $("screen-status").textContent = speakerOffline ? "Нет связи с таймером" : "";
+    $("screen-status").textContent = speakerOffline ? t("offline") : "";
   } else {
-    $("fields").disabled = !connected || pending;
-    $("save-settings").disabled = !connected || pending;
     const status = snapshot?.status;
+    $("fields").disabled = !connected;
+    $("mode").disabled = $("duration").disabled = status === "running";
     for (const button of document.querySelectorAll("[data-action], [data-delta], #quick button")) {
       const action = button.dataset.action;
       button.disabled = !connected || pending ||
         (action === "pause" && status !== "running") ||
-        (status === "running" && (action === "start" || action === "reset" || button.parentElement.id === "quick")) ||
+        (status === "running" && (action === "start" || (action === "reset" && !canResetRunning) || button.parentElement.id === "quick")) ||
         (status === "finished" && button.hasAttribute("data-delta"));
     }
   }
@@ -171,12 +175,18 @@ function addPreset(preset = {name:"", mode:$("mode").value, seconds:parseDuratio
   if (editor.children.length >= 24) return;
   const row = document.createElement("div");
   row.className = "preset";
-  row.innerHTML = '<input aria-label="Название пресета" placeholder="Название" maxlength="40" required><select aria-label="Тип таймера пресета"><option value="down">Обратный</option><option value="up">Прямой</option></select><input aria-label="Длительность пресета" placeholder="05:00" required><button type="button" aria-label="Удалить пресет">×</button>';
+  row.innerHTML = '<input data-label="presetName" data-placeholder="presetName" maxlength="40" required><select data-label="mode"><option value="down" data-text="down"></option><option value="up" data-text="up"></option></select><input dir="ltr" data-label="duration" placeholder="05:00" required><button type="button" data-label="removePreset">×</button>';
+  translate(row);
   const [name, mode, duration, remove] = row.children;
   name.value = preset.name;
   mode.value = preset.mode;
   duration.value = format(preset.seconds);
-  remove.onclick = () => { row.remove(); $("add").disabled = false; settingsDirty = true; };
+  if (preset.name) presetValues.set(row, preset);
+  remove.onclick = () => {
+    row.remove();
+    $("add").disabled = false;
+    queueSettingsChange("presets");
+  };
   editor.append(row);
   $("add").disabled = editor.children.length >= 24;
 }
@@ -192,7 +202,74 @@ function fillSettings(settings) {
   (settings.presets || []).forEach(addPreset);
 }
 
-function makeQRCode(url) {
+function readPreset(row) {
+  const [name, mode, duration] = row.children;
+  return {name:name.value.trim(), mode:mode.value, seconds:parseDuration(duration.value)};
+}
+
+function settingsValue(field) {
+  switch (field) {
+    case "duration": return parseDuration($("duration").value) || undefined;
+    case "warning": {
+      const warning = $("warning").valueAsNumber;
+      return Number.isInteger(warning) && $("warning").validity.valid ? warning : undefined;
+    }
+    case "sound": return $("sound").checked;
+    case "end-behavior": return $("end-behavior").value === "continue";
+    case "presets": return Array.from($("preset-editor").children).flatMap(row => {
+      const preset = readPreset(row);
+      if (preset.name && preset.seconds) presetValues.set(row, preset);
+      return presetValues.has(row) ? [presetValues.get(row)] : [];
+    });
+    default: return $(field).value;
+  }
+}
+
+function hasSettingsDraft() {
+  return settingsValue("duration") === undefined || settingsValue("warning") === undefined ||
+    Array.from($("preset-editor").children).some(row => {
+      const preset = readPreset(row);
+      return !preset.name || !preset.seconds;
+    });
+}
+
+function queueSettingsChange(field) {
+  settingsDirty = true;
+  settingsRevision++;
+  const status = $("settings-status");
+  const key = {"duration":"seconds", "end-behavior":"continue"}[field] || field;
+  const value = settingsValue(field);
+  if (value === undefined) {
+    delete settingsChanges[key];
+    status.textContent = field === "duration" ? t("invalidDuration") : t("invalidWarning");
+    return;
+  }
+  settingsChanges[key] = value;
+  clearTimeout(settingsSaveTimer);
+  settingsSaveTimer = setTimeout(saveSettings, 0);
+}
+
+async function saveSettings() {
+  if (pending) {
+    settingsSaveTimer = setTimeout(saveSettings, 50);
+    return;
+  }
+  const changes = settingsChanges;
+  if (!Object.keys(changes).length) return;
+  settingsChanges = {};
+  const revision = settingsRevision;
+  const status = $("settings-status");
+  const applied = await command("settings", {settings:{...snapshot.settings, ...changes}}, status);
+  if (!applied) {
+    if (!status.textContent) status.textContent = t("commandError");
+    return;
+  }
+  if (revision === settingsRevision) {
+    settingsDirty = hasSettingsDraft();
+    status.textContent = settingsDirty ? t("draft") : t("applied");
+  }
+}
+function makeQRCode(url, destination) {
   const code = new window.WMQRCode(-1, 0); // Error correction level M.
   code.addData(url);
   code.make();
@@ -202,7 +279,7 @@ function makeQRCode(url) {
   const border = 4;
   canvas.width = canvas.height = (count + border * 2) * scale;
   canvas.setAttribute("role", "img");
-  canvas.setAttribute("aria-label", "QR-код для доступа к панели управления");
+  canvas.setAttribute("aria-label", "QR: " + destination);
   const ctx = canvas.getContext("2d");
   ctx.fillStyle = "#fff";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -215,6 +292,35 @@ function makeQRCode(url) {
   return canvas;
 }
 
+function bindFullscreen(button, element, iconOnly = false) {
+  const synchronize = () => {
+    const active = document.fullscreenElement === element;
+    button.setAttribute("aria-pressed", String(active));
+    if (iconOnly) {
+      button.title = active ? t("exitFullscreen") + " (Esc)" : t("fullscreen");
+      button.setAttribute("aria-label", t("fullscreen"));
+    } else {
+      button.textContent = active ? t("exitFullscreen") : t("fullscreen");
+    }
+  };
+  button.onclick = async () => {
+    try {
+      if (document.fullscreenElement === element) await document.exitFullscreen();
+      else await element.requestFullscreen();
+    } catch {
+      const message = t("fullscreenUnavailable");
+      if (iconOnly) {
+        button.title = message;
+        button.setAttribute("aria-label", message);
+      } else {
+        button.textContent = message;
+      }
+    }
+  };
+  document.addEventListener("fullscreenchange", synchronize);
+  document.addEventListener("wm-language-change", synchronize);
+}
+
 if (speaker) {
   $("stage").hidden = false;
   $("audio").onclick = async () => {
@@ -224,17 +330,12 @@ if (speaker) {
       await audio.resume();
       $("audio").hidden = audio.state === "running";
       if ($("audio").hidden) beep();
-    } catch { $("audio").textContent = "Звук недоступен"; }
+    } catch { $("audio").textContent = t("audioUnavailable"); }
   };
-  $("fullscreen").onclick = async () => {
-    try {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else if ($("stage").requestFullscreen) await $("stage").requestFullscreen();
-      else $("fullscreen").textContent = "Полноэкранный режим недоступен";
-    } catch { $("fullscreen").textContent = "Полноэкранный режим недоступен"; }
-  };
+  bindFullscreen($("fullscreen"), $("stage"));
 } else {
   $("panel").hidden = false;
+  bindFullscreen($("panel-fullscreen"), $("panel"), true);
   for (const button of document.querySelectorAll("[data-tab]")) {
     button.onclick = () => {
       for (const tab of document.querySelectorAll("[data-tab]")) tab.setAttribute("aria-pressed", String(tab === button));
@@ -243,10 +344,7 @@ if (speaker) {
       $("feedback").textContent = "";
       $("feedback").hidden = selected === "network";
       if (selected === "settings") {
-        $("save-bar").prepend($("feedback"));
         if (snapshot && !settingsDirty) fillSettings(snapshot.settings);
-      } else {
-        $("network").before($("feedback"));
       }
       if (selected === "network") loadNetwork();
     };
@@ -265,10 +363,15 @@ if (speaker) {
       $("network-qr").replaceChildren();
       return;
     }
-    const link = entry.url + "/#token=" + encodeURIComponent(networkState.token);
+    const screen = document.querySelector('#network-destination input:checked').value === "screen";
+    const url = entry.url + (screen ? "/screen" : "/");
+    const destination = screen ? t("screen") : t("panel");
+    const token = screen ? networkState.screenToken : networkState.token;
+    const link = url + "#token=" + encodeURIComponent(token);
     $("network-link").href = link;
-    $("network-address").textContent = entry.url;
-    $("network-qr").replaceChildren(makeQRCode(link));
+    $("network-link").textContent = screen ? t("openScreen") : t("openControl");
+    $("network-address").textContent = url;
+    $("network-qr").replaceChildren(makeQRCode(link, destination));
   }
 
   function showNetwork(state) {
@@ -285,7 +388,7 @@ if (speaker) {
     if (savingNetwork) return;
     const request = ++networkRequest;
     selector.disabled = true;
-    $("network-status").textContent = "Загрузка…";
+    $("network-status").textContent = t("loading");
     try {
       const response = await fetch("/api/network", {cache:"no-store", signal:AbortSignal.timeout(5000)});
       if (response.status === 401) showAccessRequired();
@@ -293,18 +396,26 @@ if (speaker) {
       const state = await response.json();
       if (request !== networkRequest) return;
       showNetwork(state);
-      $("network-status").textContent = state.addresses.length ? "" : "Нет доступных сетевых адресов.";
+      $("network-status").textContent = state.addresses.length ? "" : t("noAddresses");
     } catch {
-      if (request === networkRequest) $("network-status").textContent = "Не удалось получить сетевые адреса.";
+      if (request === networkRequest) $("network-status").textContent = t("addressError");
     }
   }
+
+  const refreshNetworkLink = () => showNetworkChoice(networkState?.addresses[selector.selectedIndex]);
+  $("network-destination").onchange = refreshNetworkLink;
+  document.addEventListener("wm-language-change", () => {
+    $("feedback").textContent = $("settings-status").textContent = "";
+    if (networkState) $("network-status").textContent = networkState.addresses.length ? "" : t("noAddresses");
+    refreshNetworkLink();
+  });
 
   selector.onchange = async () => {
     const entry = networkState.addresses[selector.selectedIndex];
     if (!entry || savingNetwork) return;
     savingNetwork = selector.disabled = true;
     showNetworkChoice(entry);
-    $("network-status").textContent = "Сохранение…";
+    $("network-status").textContent = t("saving");
     try {
       const response = await fetch("/api/network", {
         method:"POST", headers:{"Content-Type":"application/json"},
@@ -313,31 +424,30 @@ if (speaker) {
       if (response.status === 401) showAccessRequired();
       if (!response.ok) throw new Error();
       showNetwork(await response.json());
-      $("network-status").textContent = "Интерфейс сохранён.";
+      $("network-status").textContent = t("interfaceSaved");
     } catch {
       showNetwork(networkState);
-      $("network-status").textContent = "Не удалось сохранить интерфейс.";
+      $("network-status").textContent = t("interfaceError");
     } finally { savingNetwork = false; }
   };
-  $("settings").addEventListener("input", () => { settingsDirty = true; });
-  $("add").onclick = () => { addPreset(); settingsDirty = true; };
-  $("settings").onsubmit = async event => {
-    event.preventDefault();
-    const presets = Array.from($("preset-editor").children, row => {
-      const [name, mode, duration] = row.children;
-      return {name:name.value.trim(), mode:mode.value, seconds:parseDuration(duration.value)};
-    });
-    const settings = {mode:$("mode").value, seconds:parseDuration($("duration").value),
-      warning:Number($("warning").value), normal:$("normal").value,
-      alert:$("alert").value, sound:$("sound").checked, continue:$("end-behavior").value === "continue", presets};
-    if (!settings.seconds || presets.some(p => !p.seconds || !p.name)) {
-      $("feedback").textContent = "Укажите название каждого пресета и длительность от 00:01 до 99:59:59.";
-      return;
+  const settingsForm = $("settings");
+  settingsForm.addEventListener("input", () => { settingsDirty = true; settingsRevision++; });
+  settingsForm.addEventListener("change", event => {
+    const field = event.target;
+    queueSettingsChange(field.closest(".preset") ? "presets" : field.id);
+  });
+  settingsForm.addEventListener("keydown", event => {
+    if (event.key === "Enter" && event.target.matches('input[type="text"], input:not([type]), input[type="number"]')) {
+      event.preventDefault();
+      event.target.blur();
     }
-    if (await command("settings", {settings})) {
-      settingsDirty = false;
-      $("feedback").textContent = "Настройки сохранены.";
-    }
+  });
+  settingsForm.onsubmit = event => event.preventDefault();
+  $("add").onclick = () => {
+    addPreset();
+    settingsDirty = true;
+    settingsRevision++;
+    $("settings-status").textContent = t("newPreset");
   };
 }
 
