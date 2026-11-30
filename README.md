@@ -1,81 +1,75 @@
 # WM Screen Timer
 
-Сценический таймер для Windows от Webcast Master. Оператор управляет отсчётом из браузера. Лектор видит крупные цифры и шкалу на отдельном мониторе, телефоне или планшете. Все экраны показывают один и тот же таймер.
+WM Screen Timer is a stage timer for Windows by Webcast Master. The operator controls the timer from a browser, while the speaker sees large digits and a progress bar on a separate monitor, phone, or tablet. All connected displays show the same timer.
 
-## Быстрый старт
+## Quick start
 
-1. Поместите `WM-Screen-Timer.exe` в папку, доступную для записи, и запустите его. Для готового EXE установка Go не требуется. Если у вас только исходники, см. [сборку из исходников](#сборка-из-исходников).
-2. В области уведомлений Windows дважды щёлкните значок **WM Screen Timer**. Если его не видно, проверьте список скрытых значков. Панель управления открывается в браузере.
-3. Откройте **Экран лектора** из панели или меню значка. Перенесите окно браузера на нужный монитор и нажмите **На весь экран**.
-4. В панели выберите быстрый пресет или задайте длительность во вкладке **Настройки**. Вернитесь во вкладку **Управление** и нажмите **Старт**.
+1. Put `WM-Screen-Timer.exe` in a writable folder and launch it. The built executable runs without a Go installation. If you only have the source code, see [Build from source](#build-from-source).
+2. Double-click **WM Screen Timer** in the Windows notification area to open the control panel in your browser. If the icon is hidden, expand the notification area.
+3. Open **Speaker display** from the control panel or the tray menu. Move the browser window to the speaker's monitor and click **Full screen**.
+4. Select a quick preset or set the duration under **Settings**. Open **Controls** and click **Start**.
 
-Чтобы развернуть панель управления, нажмите квадратную кнопку с уголками в её шапке. Для выхода из полноэкранного режима нажмите ту же кнопку или Esc. Для завершения приложения выберите **Выход** в меню значка Windows.
+To make the control panel full screen, click the square corner icon in its header. Click the same button or press Esc to exit. To close the app, choose **Quit** from the tray menu. Tray labels follow the Windows display language, so they may appear in a different language from your browser.
 
-## Управление таймером
+## Timer controls
 
-| Действие | Что происходит |
+| Control | What it does |
 | --- | --- |
-| **Старт** | Запускает отсчёт или продолжает его после паузы. После автоматической остановки начинает новый отсчёт. |
-| **Пауза** | Приостанавливает отсчёт и сохраняет текущее показание. |
-| **Сброс** | Возвращает исходную длительность. Во время отсчёта сначала нажмите **Паузу**. Обратный таймер можно сбросить сразу при достижении нуля, даже если он продолжает считать в плюс. |
-| **±1 мин / ±10 сек** | Сдвигает конец текущего отсчёта. Сброс возвращает исходную длительность. |
-| **Быстрый пресет** | Загружает тип и длительность. Если отсчёт уже идёт, сначала поставьте его на паузу. Для запуска нажмите **Старт**. |
+| **Start** | Starts or resumes the timer. After an automatic stop, it starts a fresh run. |
+| **Pause** | Pauses the timer and keeps the current reading visible. |
+| **Reset** | Restores the original duration. Pause a running timer first. A countdown can be reset as soon as it reaches zero, including while it is counting overtime. |
+| **±1 min / ±10 sec** | Moves the end of the current run. Reset restores the original duration. |
+| **Quick presets** | Loads a timer mode and duration. Pause the timer before switching presets, then click **Start** to begin. |
 
-До старта и после сброса экран лектора показывает системное время компьютера с секундами. На паузе и после остановки на экране остаётся показание таймера. При потере связи вместо устаревших цифр появляется сообщение.
+The speaker display shows the host computer's clock with seconds before the timer starts and after a reset. A paused or stopped timer keeps its reading visible. If the connection drops, the display replaces the old reading with a connection message.
 
-## Настройки
+## Settings
 
-- **Тип и длительность.** Обратный таймер считает до нуля, прямой — от нуля до заданной длительности. Вводите время в формате `ММ:СС` или `ЧЧ:ММ:СС`. Чтобы изменить тип или базовую длительность во время отсчёта, сначала нажмите **Паузу**.
-- **Предупреждение.** Выберите основной цвет, цвет предупреждения и за сколько секунд до конца менять цвет. При пороге `0` цвет изменится в момент окончания.
-- **Когда время вышло.** Таймер может остановиться или продолжить отсчёт сверх лимита. Во втором случае на экране появляется время со знаком `+`, а цифры плавно пульсируют.
-- **Звук.** Включите звуковой сигнал в настройках и нажмите **Разрешить звук** на каждом экране лектора, где он нужен. Кнопка подаёт пробный сигнал. После перезагрузки страницы браузер может снова запросить разрешение.
-- **Пресеты.** Задайте название, тип и длительность каждого пресета. Они появятся в списке быстрых пресетов на вкладке **Управление**.
+- **Mode and duration.** Countdown runs to zero. Count up runs from zero to the specified duration. Enter a duration as `MM:SS` or `HH:MM:SS`. Pause the timer before changing its mode or base duration.
+- **Warning.** Choose the normal color, warning color, and how many seconds before the end the color changes. A threshold of `0` changes the color when time runs out.
+- **When time is up.** Choose whether the timer stops or counts overtime. In overtime, the speaker display shows a `+` sign and the digits pulse gently.
+- **Sound.** Enable the end-of-timer sound in Settings, then click **Enable sound** on each speaker display that should play it. This plays a test tone. The browser may require another click after a reload.
+- **Presets.** Give each preset a name, mode, and duration. Presets appear under **Quick presets** on the Controls tab.
 
-Изменения сохраняются автоматически. Текстовые и числовые поля применяются после Enter или выхода из поля.
+Changes are saved automatically. Press Enter or leave a text or number field to apply its value.
 
-### Язык интерфейса
+### Interface language
 
-Выбор языка находится в верхней строке вкладки **Настройки**. На экране лектора он находится рядом с кнопкой полноэкранного режима. Ручной выбор запоминается в этом браузере для обеих страниц на том же адресе. Режим **Автоматически** использует первый поддерживаемый язык браузера, иначе — английский. Язык меню трея определяется языком интерфейса Windows.
+Use the language selector at the top of **Settings** or next to the full-screen button on the speaker display. Your choice applies to both pages in the same browser at the same address. **Automatic** uses the first supported browser language and falls back to English.
 
-Поддерживаются русский, английский, упрощённый китайский, испанский, хинди, арабский, французский, португальский, бенгальский, индонезийский, немецкий и японский.
+The web interface supports Russian, English, Simplified Chinese, Spanish, Hindi, Arabic, French, Portuguese, Bengali, Indonesian, German, and Japanese.
 
-## Телефон или планшет
+## Connect a phone or tablet
 
-1. Подключите устройство к сети, из которой доступен компьютер с таймером.
-2. На компьютере откройте вкладку **Сеть** и выберите сетевой интерфейс нужной подсети.
-3. Укажите назначение ссылки и QR-кода.
+1. Connect the device to a network that can reach the computer running WM Screen Timer.
+2. On the computer, open **Network** and select the network interface for that subnet.
+3. Choose **Control panel** to operate the timer, or **Speaker display** for a view-only screen on stage.
+4. Scan the QR code with the device or open the matching protected link.
 
-   | Вариант | Доступ |
-   | --- | --- |
-   | **Панель управления** | Управление отсчётом и настройками. |
-   | **Экран лектора** | Просмотр таймера. Подходит для планшета на сцене. |
+The links contain access tokens. Share the control-panel link only with people who should operate the timer. The app uses unencrypted HTTP, so use it on a trusted local network.
 
-4. Отсканируйте соответствующий QR-код или откройте защищённую ссылку на устройстве.
+## Troubleshooting
 
-Ссылки содержат токены доступа. Передавайте ссылку на панель только тем, кто должен управлять таймером. Подключение работает по HTTP без шифрования. Используйте доверенную локальную сеть.
-
-## Если что-то не работает
-
-| Симптом | Что проверить |
+| Symptom | What to check |
 | --- | --- |
-| Панель открывается на ПК, но недоступна на телефоне | Проверьте выбранный интерфейс, изоляцию устройств в Wi-Fi и разрешение для WM Screen Timer в брандмауэре частной сети Windows. |
-| Старый QR-код перестал работать | Откройте вкладку **Сеть** и отсканируйте свежий код. IP или порт могли поменяться. |
-| Нет звука | Проверьте, включён ли сигнал в настройках, и нажмите **Разрешить звук** на экране лектора. |
-| Приложение сразу закрывается | Проверьте доступность папки EXE для записи и журнал `app.log` рядом с ним. |
+| The panel works on the computer but not on a phone | Check the selected interface, Wi-Fi client isolation, and the Windows Firewall rule for the app on the private network. |
+| An old QR code no longer works | Open **Network** and scan a fresh code. The IP address or port may have changed. |
+| There is no sound | Check that the sound setting is enabled and click **Enable sound** on the speaker display. |
+| The application closes immediately | Check that the executable's folder is writable and look for errors in the adjacent `app.log`. |
 
-Панель по умолчанию доступна по адресу `http://127.0.0.1:8090/`, экран лектора — `http://127.0.0.1:8090/screen`. При занятом порте программа пробует `8091` и `8092`. Меню трея и QR-коды используют фактический порт. Повторный запуск под той же учётной записью Windows открывает панель работающего таймера.
+The local control panel normally opens at `http://127.0.0.1:8090/` and the speaker display at `http://127.0.0.1:8090/screen`. If port `8090` is busy, the app tries `8091` and `8092`. The tray and QR codes use the actual port. Launching the app again under the same Windows account opens the already running timer.
 
-Перед мероприятием запустите короткий отсчёт и проверьте экран лектора, цвет предупреждения, звук и доступ с устройства оператора.
+Before a live event, run a short countdown and check the speaker display, warning color, sound, and operator device.
 
-### Перенос настроек
+### Move or reset local settings
 
-Настройки и пресеты хранятся в `settings.json` рядом с EXE, сетевой интерфейс и токен — в `network.json`. При переносе программы в другую папку скопируйте эти файлы рядом с новым EXE. Для старой ссылки также должен совпадать адрес и порт. При распространении приложения передавайте только EXE.
+The executable's folder contains `settings.json` for timer settings and presets, and `network.json` for the selected interface and access token. Copy both files alongside the new executable when moving the app. Old links also require the same IP address and port. Share the executable by itself when distributing it.
 
-Чтобы заменить токен, завершите приложение, переименуйте `network.json` и запустите EXE снова. Программа создаст новый токен. Прежние ссылки и сеансы перестанут работать, а сетевой интерфейс нужно будет выбрать заново.
+To rotate the access token, quit the app, rename `network.json`, and relaunch. The app will generate a new token. Old QR codes, links, and sessions will stop working, and you will need to select the network interface again.
 
-## Сборка из исходников
+## Build from source
 
-Для Windows x64 требуется Go 1.22 или новее. Веб-интерфейс встроен в EXE, а значок трея работает через штатный Windows PowerShell.
+Build for Windows x64 with Go 1.22 or later. The web interface is embedded in the executable. The notification area icon uses Windows PowerShell.
 
 ```powershell
 go test ./...
@@ -84,15 +78,15 @@ go build -ldflags "-H=windowsgui" -o ./dist/WM-Screen-Timer.exe .
 .\dist\WM-Screen-Timer.exe
 ```
 
-Локальный запуск без доступа из сети:
+To listen on the local computer only:
 
 ```powershell
 .\dist\WM-Screen-Timer.exe -listen 127.0.0.1:8090
 ```
 
-Флаг `-no-tray` отключает значок трея. Если задать адрес явно через `-listen`, автоматический подбор портов отключается.
+Use `-no-tray` to run without a tray icon. An explicit `-listen` address disables automatic port selection.
 
-Иконка и метаданные Windows хранятся в `timer_windows_amd64.syso`. Для их обновления из папки `branding` выполните:
+Windows icon and version resources are in `timer_windows_amd64.syso`. To regenerate them from the `branding` folder, run:
 
 ```powershell
 .\make-icon.ps1
